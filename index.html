@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wason 선택 과제</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: "Noto Sans KR", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        /* 카드 애니메이션 */
+        .card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card.selected {
+            transform: scale(1.05) translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        #exp1 .card.selected {
+            border-color: #3b82f6;
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+        }
+        
+        #exp2 .card.selected {
+            border-color: #16a34a;
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+        }
+
+        /* 탭 스타일 */
+        .tab {
+            padding: 0.875rem 1.5rem;
+            font-weight: 600;
+            color: #6b7280;
+            border-top-left-radius: 0.75rem;
+            border-top-right-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+        }
+        
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.9);
+            transform: translateY(-2px);
+        }
+        
+        .tab.active {
+            background: white;
+            color: #3b82f6;
+            box-shadow: 0 -4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .tab.home-tab {
+            background: rgba(107, 114, 128, 0.9);
+            color: white;
+        }
+        
+        .tab.home-tab:hover {
+            background: rgba(75, 85, 99, 1);
+        }
+        
+        /* 화면 전환 */
+        #selectionScreen, #experimentArea {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* 버튼 애니메이션 */
+        .btn-primary {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn-primary:hover:before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        /* 모달 애니메이션 */
+        .modal-content {
+            animation: modalSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        /* 규칙 박스 스타일 */
+        .rule-box {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .rule-box:before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 3s infinite;
+        }
+        
+        @keyframes shimmer {
+            0%, 100% {
+                left: -100%;
+            }
+            50% {
+                left: 100%;
+            }
+        }
+        
+        /* 글래스모피즘 효과 */
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        /* 숨김/표시 */
+        .hidden-screen {
+            display: none;
+        }
+        
+        /* 아이콘 회전 */
+        .rotate-icon {
+            transition: transform 0.3s ease;
+        }
+        
+        .rotate-icon:hover {
+            transform: rotate(360deg);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="max-w-4xl w-full">
+
+        <!-- Initial Selection Screen -->
+        <div id="selectionScreen" class="glass-effect p-10 rounded-2xl shadow-2xl w-full text-center">
+            <div class="mb-8">
+                <i class="fas fa-brain text-6xl text-purple-600 mb-4 rotate-icon"></i>
+                <h1 class="text-5xl font-black text-gray-800 mb-4 tracking-tight">Wason 선택 과제</h1>
+                <p class="text-gray-600 text-lg font-medium">
+                    인간의 논리적 추론 능력을 탐구하는 심리학 실험
+                </p>
+            </div>
+            
+            <div class="bg-gradient-to-r from-purple-100 to-pink-100 p-6 rounded-xl mb-10 shadow-inner">
+                <p class="text-gray-700 font-medium leading-relaxed">
+                    1966년 심리학자 Peter Wason이 고안한 이 과제는 사람들이 추상적 논리보다 
+                    구체적이고 친숙한 상황에서 더 나은 추론 능력을 보인다는 것을 입증합니다.
+                </p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <button id="selectExp1Btn" class="btn-primary bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-10 px-8 rounded-2xl text-2xl hover:from-blue-600 hover:to-blue-700 transition-all duration-300 shadow-xl hover:shadow-2xl transform hover:scale-105 group">
+                    <i class="fas fa-shapes text-4xl mb-3 group-hover:scale-110 transition-transform"></i>
+                    <div>실험 1</div>
+                    <div class="text-base font-medium mt-2 opacity-90">추상적 논리 과제</div>
+                </button>
+                <button id="selectExp2Btn" class="btn-primary bg-gradient-to-r from-green-500 to-green-600 text-white font-bold py-10 px-8 rounded-2xl text-2xl hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-xl hover:shadow-2xl transform hover:scale-105 group">
+                    <i class="fas fa-users text-4xl mb-3 group-hover:scale-110 transition-transform"></i>
+                    <div>실험 2</div>
+                    <div class="text-base font-medium mt-2 opacity-90">사회적 맥락 과제</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Experiment Area -->
+        <div id="experimentArea" class="hidden-screen">
+            <!-- Tab Navigation -->
+            <nav class="flex gap-2 mb-0">
+                <div id="tabBtn1" class="tab flex-1 text-center" onclick="switchTab('exp1', this)">
+                    <i class="fas fa-shapes mr-2"></i>실험 1: 논리 과제
+                </div>
+                <div id="tabBtn2" class="tab flex-1 text-center" onclick="switchTab('exp2', this)">
+                    <i class="fas fa-users mr-2"></i>실험 2: 사회적 과제
+                </div>
+                <div id="homeBtn" class="tab home-tab" title="실험 선택 화면으로 돌아가기">
+                    <i class="fas fa-home"></i>
+                </div>
+            </nav>
+
+            <!-- Experiment 1 Container -->
+            <div id="exp1" class="experiment-container hidden-screen glass-effect p-10 rounded-b-2xl rounded-tr-2xl shadow-2xl w-full">
+                <div class="text-center mb-8">
+                    <i class="fas fa-cube text-5xl text-blue-500 mb-4"></i>
+                    <h1 class="text-4xl font-black text-gray-800 mb-2">추상적 논리 과제</h1>
+                    <p class="text-gray-500 font-medium">문자와 숫자의 관계를 검증하세요</p>
+                </div>
+                
+                <!-- 규칙 설명 -->
+                <div class="rule-box bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 text-blue-900 p-6 rounded-xl text-xl font-bold mb-8 shadow-lg">
+                    <div class="flex items-center justify-center">
+                        <i class="fas fa-info-circle mr-3 text-2xl"></i>
+                        <p>"한쪽 면에 'A'가 있으면, 반대쪽 면에는 '3'이 있습니다."</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-inner mb-8">
+                    <p class="text-gray-700 text-lg text-center leading-relaxed">
+                        이 규칙이 <span class="font-bold text-blue-600 text-xl">참인지 거짓인지</span> 확인하기 위해<br>
+                        <span class="font-bold text-gray-900">반드시 뒤집어봐야 할 카드만</span> 선택하세요.
+                    </p>
+                </div>
+                
+                <!-- 카드 컨테이너 -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-10">
+                    <div class="card bg-white border-4 border-gray-300 rounded-2xl h-44 flex items-center justify-center text-7xl font-black cursor-pointer" data-id="A">
+                        A
+                    </div>
+                    <div class="card bg-white border-4 border-gray-300 rounded-2xl h-44 flex items-center justify-center text-7xl font-black cursor-pointer" data-id="K">
+                        K
+                    </div>
+                    <div class="card bg-white border-4 border-gray-300 rounded-2xl h-44 flex items-center justify-center text-7xl font-black cursor-pointer" data-id="3">
+                        3
+                    </div>
+                    <div class="card bg-white border-4 border-gray-300 rounded-2xl h-44 flex items-center justify-center text-7xl font-black cursor-pointer" data-id="7">
+                        7
+                    </div>
+                </div>
+                
+                <!-- 확인 버튼 -->
+                <button class="submitBtn btn-primary bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-4 px-8 rounded-xl w-full text-2xl hover:from-blue-600 hover:to-indigo-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105">
+                    <i class="fas fa-check-circle mr-3"></i>확인하기
+                </button>
+            </div>
+
+            <!-- Experiment 2 Container -->
+            <div id="exp2" class="experiment-container hidden-screen glass-effect p-10 rounded-b-2xl rounded-tr-2xl shadow-2xl w-full">
+                <div class="text-center mb-8">
+                    <i class="fas fa-beer text-5xl text-green-500 mb-4"></i>
+                    <h1 class="text-4xl font-black text-gray-800 mb-2">사회적 맥락 과제</h1>
+                    <p class="text-gray-500 font-medium">음주 가능 연령 규칙을 검증하세요</p>
+                </div>
+                
+                <!-- 규칙 설명 -->
+                <div class="rule-box bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500 text-green-900 p-6 rounded-xl text-xl font-bold mb-8 shadow-lg">
+                    <div class="flex items-center justify-center">
+                        <i class="fas fa-gavel mr-3 text-2xl"></i>
+                        <p>"어떤 사람이 맥주를 마시고 있다면, 그 사람은 18세가 넘었을 것입니다."</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-inner mb-8">
+                    <p class="text-gray-700 text-lg text-center leading-relaxed">
+                        이 규칙이 <span class="font-bold text-green-600 text-xl">참인지 거짓인지</span> 확인하기 위해<br>
+                        <span class="font-bold text-gray-900">반드시 뒤집어봐야 할 카드만</span> 선택하세요.
+                    </p>
+                </div>
+                
+                <!-- 카드 컨테이너 -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-10">
+                    <div class="card bg-white border-4 border-gray-300 rounded-2xl h-44 p-3 flex flex-col items-center justify-center cursor-pointer" data-id="맥주">
+                        <i class="fas fa-beer text-5xl text-amber-600 mb-2"></i>
+                        <span class="text-2xl font-bold">맥주</span>
+                    </div>
+                    <div class="card bg-white border-4 border-gray-300 rounded-2xl h-44 p-3 flex flex-col items-center justify-center cursor-pointer" data-id="청량음료">
+                        <i class="fas fa-glass-water text-5xl text-blue-400 mb-2"></i>
+                        <span class="text-2xl font-bold">청량음료</span>
+                    </div>
+                    <div class="card bg-white border-4 border-gray-300 rounded-2xl h-44 p-3 flex flex-col items-center justify-center cursor-pointer" data-id="20세">
+                        <i class="fas fa-user-check text-5xl text-green-600 mb-2"></i>
+                        <span class="text-2xl font-bold">20세</span>
+                    </div>
+                    <div class="card bg-white border-4 border-gray-300 rounded-2xl h-44 p-3 flex flex-col items-center justify-center cursor-pointer" data-id="16세">
+                        <i class="fas fa-user-clock text-5xl text-red-500 mb-2"></i>
+                        <span class="text-2xl font-bold">16세</span>
+                    </div>
+                </div>
+                
+                <!-- 확인 버튼 -->
+                <button class="submitBtn btn-primary bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-4 px-8 rounded-xl w-full text-2xl hover:from-green-600 hover:to-emerald-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105">
+                    <i class="fas fa-check-circle mr-3"></i>확인하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="mt-8 text-white/40 text-xs text-center">
+        <p>© 증평초 김혜진</p>
+        <p class="mt-1">오류문의 nalrary@mensakorea.org</p>
+    </div>
+
+    <!-- 피드백 모달 -->
+    <div id="feedbackModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50" style="display: none;">
+        <div class="modal-content glass-effect p-12 rounded-3xl shadow-2xl max-w-2xl w-full text-center relative">
+            <div id="feedbackIcon" class="mb-6"></div>
+            <h2 id="feedbackTitle" class="text-4xl font-black mb-6 text-gray-800"></h2>
+            <div id="feedbackText" class="text-gray-700 text-lg mb-10 leading-relaxed"></div>
+            <button id="resetBtn" class="btn-primary bg-gradient-to-r from-gray-600 to-gray-700 text-white font-bold py-3 px-10 rounded-xl hover:from-gray-700 hover:to-gray-800 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105">
+                <i class="fas fa-redo mr-2"></i>다시 하기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 스크린
+            const selectionScreen = document.getElementById('selectionScreen');
+            const experimentArea = document.getElementById('experimentArea');
+            
+            // 모달
+            const modal = document.getElementById('feedbackModal');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackText = document.getElementById('feedbackText');
+            const feedbackIcon = document.getElementById('feedbackIcon');
+            const resetBtn = document.getElementById('resetBtn');
+
+            // 버튼
+            const selectExp1Btn = document.getElementById('selectExp1Btn');
+            const selectExp2Btn = document.getElementById('selectExp2Btn');
+            const homeBtn = document.getElementById('homeBtn');
+
+            let activeExperiment = '';
+
+            // --- 네비게이션 함수 ---
+
+            function showSelectionScreen() {
+                selectionScreen.classList.remove('hidden-screen');
+                experimentArea.classList.add('hidden-screen');
+                modal.style.display = 'none';
+                resetAllGames();
+            }
+
+            function showExperimentArea(expId) {
+                selectionScreen.classList.add('hidden-screen');
+                experimentArea.classList.remove('hidden-screen');
+                
+                const tabBtn = (expId === 'exp1') ? document.getElementById('tabBtn1') : document.getElementById('tabBtn2');
+                switchTab(expId, tabBtn);
+            }
+
+            window.switchTab = (expId, tabElement) => {
+                activeExperiment = expId;
+                document.getElementById('exp1').classList.add('hidden-screen');
+                document.getElementById('exp2').classList.add('hidden-screen');
+                document.getElementById(expId).classList.remove('hidden-screen');
+
+                document.querySelectorAll('.tab:not(.home-tab)').forEach(tab => tab.classList.remove('active'));
+                if (tabElement && !tabElement.classList.contains('home-tab')) {
+                    tabElement.classList.add('active');
+                }
+            };
+
+            // --- 버튼 이벤트 리스너 ---
+
+            selectExp1Btn.addEventListener('click', () => showExperimentArea('exp1'));
+            selectExp2Btn.addEventListener('click', () => showExperimentArea('exp2'));
+            homeBtn.addEventListener('click', showSelectionScreen);
+
+            // 카드 클릭 로직
+            document.querySelectorAll('.card').forEach(card => {
+                card.addEventListener('click', () => {
+                    card.classList.toggle('selected');
+                });
+            });
+
+            // 확인 버튼 로직
+            document.querySelectorAll('.submitBtn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const experimentContainer = e.target.closest('.experiment-container');
+                    const expId = experimentContainer.id;
+                    
+                    const selectedCards = new Set();
+                    experimentContainer.querySelectorAll('.card.selected').forEach(card => {
+                        selectedCards.add(card.dataset.id);
+                    });
+                    
+                    if (expId === 'exp1') {
+                        checkSelection1(selectedCards);
+                    } else {
+                        checkSelection2(selectedCards);
+                    }
+                });
+            });
+
+            resetBtn.addEventListener('click', () => {
+                resetCurrentGame();
+            });
+
+            // --- 체크 로직 (실험 1) ---
+            function checkSelection1(selectedCards) {
+                const hasA = selectedCards.has('A');
+                const hasK = selectedCards.has('K');
+                const has3 = selectedCards.has('3');
+                const has7 = selectedCards.has('7');
+                const size = selectedCards.size;
+
+                let title = '';
+                let text = '';
+                let icon = '';
+
+                if (hasA && has7 && size === 2) {
+                    title = '🎉 정답입니다!';
+                    icon = '<i class="fas fa-trophy text-7xl text-yellow-500"></i>';
+                    text = `
+                        <div class="bg-green-50 p-6 rounded-xl mb-4">
+                            <p class="font-bold text-green-800 text-xl mb-3">논리적으로 완벽한 선택입니다!</p>
+                        </div>
+                        <div class="text-left space-y-3">
+                            <p><strong class="text-blue-600">✓ 'A' 카드:</strong> 뒷면이 '3'인지 확인해야 합니다 (규칙 확인)</p>
+                            <p><strong class="text-purple-600">✓ '7' 카드:</strong> 뒷면이 'A'가 <strong>아닌지</strong> 확인해야 합니다 (규칙 반증)</p>
+                            <p class="text-center mt-4 pt-4 border-t-2 border-gray-200">
+                                <span class="bg-yellow-100 text-yellow-800 px-4 py-2 rounded-full font-bold">
+                                    📊 평균 정답률: 10%
+                                </span>
+                            </p>
+                        </div>
+                    `;
+                } else if (hasA && has3 && size === 2) {
+                    title = '⚠️ 확증 편향';
+                    icon = '<i class="fas fa-exclamation-triangle text-7xl text-orange-500"></i>';
+                    text = `
+                        <div class="bg-orange-50 p-6 rounded-xl mb-4">
+                            <p class="font-bold text-orange-800 text-xl mb-2">가장 흔한 오답입니다</p>
+                            <p class="text-orange-700">대부분의 사람이 이렇게 선택합니다</p>
+                        </div>
+                        <div class="text-left space-y-3">
+                            <p><strong class="text-blue-600">✓ 'A'</strong>를 확인하는 것은 맞습니다.</p>
+                            <p><strong class="text-red-600">✗ '3'</strong> 카드를 뒤집는 것은 규칙 검증에 도움이 되지 않습니다.</p>
+                            <div class="bg-blue-50 p-4 rounded-lg mt-4">
+                                <p class="font-semibold text-blue-900 mb-2">💡 왜 그럴까요?</p>
+                                <p class="text-blue-800">규칙은 'A이면 3이다'이지, '3이면 A이다'가 아닙니다. '3'의 뒷면이 'K'라도 규칙은 여전히 참입니다.</p>
+                            </div>
+                            <p class="text-center mt-4 text-gray-600">규칙과 일치하는 증거만 찾으려는 경향을 <strong class="text-orange-600">'확증 편향'</strong>이라고 합니다.</p>
+                        </div>
+                    `;
+                } else {
+                    title = '❌ 오답입니다';
+                    icon = '<i class="fas fa-times-circle text-7xl text-red-500"></i>';
+                    if (hasA && size === 1) {
+                        text = `
+                            <p><strong class="text-blue-600">'A'</strong>를 선택한 것은 좋습니다!</p>
+                            <p class="mt-4">하지만 규칙을 <strong class="text-purple-600">반증</strong>할 카드도 필요합니다.</p>
+                            <div class="bg-purple-50 p-4 rounded-lg mt-4">
+                                <p class="text-purple-800">규칙이 틀렸음을 증명할 가능성이 있는 <strong>'7'</strong> 카드도 확인해야 합니다.</p>
+                            </div>
+                        `;
+                    } else {
+                        text = `
+                            <p class="mb-4">규칙을 확실하게 검증하려면:</p>
+                            <div class="space-y-3 text-left">
+                                <div class="bg-blue-50 p-4 rounded-lg">
+                                    <p><strong class="text-blue-600">1. 규칙 확인</strong></p>
+                                    <p class="text-blue-800"><strong>'A'</strong> 카드를 확인</p>
+                                </div>
+                                <div class="bg-purple-50 p-4 rounded-lg">
+                                    <p><strong class="text-purple-600">2. 규칙 반증</strong></p>
+                                    <p class="text-purple-800"><strong>'7'</strong> 카드를 확인</p>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                showModal(title, text, icon);
+            }
+            
+            // --- 체크 로직 (실험 2) ---
+            function checkSelection2(selectedCards) {
+                const hasBeer = selectedCards.has('맥주');
+                const hasSoda = selectedCards.has('청량음료');
+                const has20 = selectedCards.has('20세');
+                const has16 = selectedCards.has('16세');
+                const size = selectedCards.size;
+
+                let title = '';
+                let text = '';
+                let icon = '';
+
+                if (hasBeer && has16 && size === 2) {
+                    title = '🎉 정답입니다!';
+                    icon = '<i class="fas fa-trophy text-7xl text-yellow-500"></i>';
+                    text = `
+                        <div class="bg-green-50 p-6 rounded-xl mb-4">
+                            <p class="font-bold text-green-800 text-xl mb-3">완벽합니다!</p>
+                        </div>
+                        <div class="text-left space-y-3">
+                            <p><strong class="text-amber-600">✓ '맥주':</strong> 마시는 사람의 나이를 확인해야 합니다 (규칙 확인)</p>
+                            <p><strong class="text-red-600">✓ '16세':</strong> 미성년자가 무엇을 마시는지 확인해야 합니다 (규칙 반증)</p>
+                            <div class="bg-blue-50 p-4 rounded-lg mt-4">
+                                <p class="font-semibold text-blue-900 mb-2">🧠 흥미로운 사실</p>
+                                <p class="text-blue-800">추상적인 논리 문제(실험 1)와 달리, 친숙한 사회적 규칙은 대부분의 사람(약 75%)이 올바르게 추론합니다!</p>
+                            </div>
+                            <p class="text-center mt-4 text-gray-600">우리의 추론 능력은 건조한 논리보다 <strong class="text-green-600">사회적 맥락</strong>에 더 익숙하게 반응합니다.</p>
+                        </div>
+                    `;
+                } else if (hasBeer && has20 && size === 2) {
+                    title = '👍 거의 맞았습니다';
+                    icon = '<i class="fas fa-thumbs-up text-7xl text-blue-500"></i>';
+                    text = `
+                        <div class="bg-blue-50 p-6 rounded-xl mb-4">
+                            <p class="text-blue-800">조금만 더 생각해보세요!</p>
+                        </div>
+                        <div class="text-left space-y-3">
+                            <p><strong class="text-amber-600">✓ '맥주'</strong>를 마시는 사람을 확인하는 것은 맞습니다.</p>
+                            <p><strong class="text-orange-600">✗ '20세'</strong> 성인을 확인하는 것은 규칙 검증에 도움이 되지 않습니다.</p>
+                            <div class="bg-orange-50 p-4 rounded-lg mt-4">
+                                <p class="font-semibold text-orange-900 mb-2">💡 왜 그럴까요?</p>
+                                <p class="text-orange-800">성인이 청량음료를 마신다 해도 규칙(맥주→18세 이상)은 위반되지 않습니다.</p>
+                            </div>
+                            <p class="text-center mt-4">규칙을 위반할 가능성이 있는 <strong class="text-red-600">'16세'</strong>를 확인해야 합니다.</p>
+                        </div>
+                    `;
+                } else {
+                    title = '❌ 오답입니다';
+                    icon = '<i class="fas fa-times-circle text-7xl text-red-500"></i>';
+                    text = `
+                        <p class="mb-4">규칙을 확실하게 검증하려면:</p>
+                        <div class="space-y-3 text-left">
+                            <div class="bg-amber-50 p-4 rounded-lg">
+                                <p><strong class="text-amber-600">1. 규칙 확인</strong></p>
+                                <p class="text-amber-800"><strong>'맥주'</strong>를 마시는 사람 확인</p>
+                            </div>
+                            <div class="bg-red-50 p-4 rounded-lg">
+                                <p><strong class="text-red-600">2. 규칙 반증</strong></p>
+                                <p class="text-red-800"><strong>'16세'</strong> 미성년자 확인</p>
+                            </div>
+                        </div>
+                    `;
+                }
+                showModal(title, text, icon);
+            }
+
+            // --- 유틸리티 함수 ---
+
+            function showModal(title, text, icon) {
+                feedbackTitle.innerHTML = title;
+                feedbackText.innerHTML = text;
+                feedbackIcon.innerHTML = icon;
+                modal.style.display = 'flex';
+            }
+
+            function resetCurrentGame() {
+                if (activeExperiment) {
+                    const activeContainer = document.getElementById(activeExperiment);
+                    activeContainer.querySelectorAll('.card').forEach(card => {
+                        card.classList.remove('selected');
+                    });
+                }
+                modal.style.display = 'none';
+            }
+
+            function resetAllGames() {
+                document.querySelectorAll('.card').forEach(card => {
+                    card.classList.remove('selected');
+                });
+                modal.style.display = 'none';
+            }
+        });
+    </script>
+
+</body>
+</html>
